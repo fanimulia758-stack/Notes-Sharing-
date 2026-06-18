@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShareNote - Platform Berbagi Catatan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            color: #333;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #7f8c8d;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Form Buat Catatan */
+        .note-form {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .note-form input, .note-form textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        .note-form textarea {
+            resize: vertical;
+            height: 120px;
+        }
+
+        .note-form button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .note-form button:hover {
+            background-color: #27ae60;
+        }
+
+        /* Daftar Catatan */
+        .notes-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .note-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-top: 5px solid #3498db;
+        }
+
+        .note-card h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+        }
+
+        .note-card p {
+            color: #555;
+            font-size: 15px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            flex-grow: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #95a5a6;
+        }
+
+        .actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .btn-share { color: #3498db; }
+        .btn-delete { color: #e74c3c; }
+        
+        .btn-share:hover { text-decoration: underline; }
+        .btn-delete:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>📝 ShareNote</h1>
+            <p>Tulis catatanmu dan bagikan dengan mudah!</p>
+        </header>
+
+        <div class="note-form">
+            <input type="text" id="noteTitle" placeholder="Judul Catatan..." required>
+            <textarea id="noteContent" placeholder="Tulis isi catatan di sini..." required></textarea>
+            <button onclick="addNote()">Bagikan Catatan</button>
+        </div>
+
+        <h2>Semua Catatan</h2>
+        <hr style="margin: 10px 0 20px 0; border: 0; border-top: 1px solid #ddd;">
+        
+        <div class="notes-list" id="notesContainer">
+            </div>
+    </div>
+
+    <script>
+        // Mengambil data catatan dari localStorage saat halaman dimuat
+        document.addEventListener("DOMContentLoaded", () => {
+            displayNotes();
+        });
+
+        // Fungsi membuat catatan baru
+        function addNote() {
+            const titleInput = document.getElementById("noteTitle");
+            const contentInput = document.getElementById("noteContent");
+
+            if (titleInput.value.trim() === "" || contentInput.value.trim() === "") {
+                alert("Judul dan isi catatan tidak boleh kosong!");
+                return;
+            }
+
+            const newNote = {
+                id: Date.now(),
+                title: titleInput.value,
+                content: contentInput.value,
+                date: new Date().toLocaleDateString('id-ID')
+            };
+
+            // Ambil catatan lama, tambah yang baru, lalu simpan kembali
+            const notes = JSON.parse(localStorage.getItem("sharedNotes")) || [];
+            notes.unshift(newNote); // Tambah di urutan paling atas
+            localStorage.setItem("sharedNotes", JSON.stringify(notes));
+
+            // Reset input form
+            titleInput.value = "";
+            contentInput.value = "";
+
+            displayNotes();
+        }
+
+        // Fungsi untuk menampilkan catatan ke layar
+        function displayNotes() {
+            const container = document.getElementById("notesContainer");
+            const notes = JSON.parse(localStorage.getItem("sharedNotes")) || [];
+
+            container.innerHTML = "";
+
+            if (notes.length === 0) {
+                container.innerHTML = "<p style='color: #7f8c8d; grid-column: 1/-1; text-align: center;'>Belum ada catatan yang dibagikan.</p>";
+                return;
+            }
+
+            notes.forEach(note => {
+                const card = document.createElement("div");
+                card.className = "note-card";
+                card.innerHTML = `
+                    <div>
+                        <h3>${escapeHTML(note.title)}</h3>
+                        <p>${escapeHTML(note.content)}</p>
+                    </div>
+                    <div class="note-footer">
+                        <span>${note.date}</span>
+                        <div class="actions">
+                            <button class="btn-share" onclick="shareNote('${escapeHTML(note.title)}', '${escapeHTML(note.content)}')">Salin</button>
+                            <button class="btn-delete" onclick="deleteNote(${note.id})">Hapus</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Fungsi menghapus catatan
+        function deleteNote(id) {
+            let notes = JSON.parse(localStorage.getItem("sharedNotes")) || [];
+            notes = notes.filter(note => note.id !== id);
+            localStorage.setItem("sharedNotes", JSON.stringify(notes));
+            displayNotes();
+        }
+
+        // Fungsi menyalin teks catatan ke clipboard (simulasi berbagi)
+        function shareNote(title, content) {
+            const textToCopy = `=== ${title} ===\n\n${content}`;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                alert("Catatan berhasil disalin ke clipboard! Kamu bisa membagikannya sekarang.");
+            }).catch(err => {
+                alert("Gagal menyalin teks.");
+            });
+        }
+
+        // Fungsi keamanan sederhana untuk mencegah XSS (Script Injection)
+        function escapeHTML(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
